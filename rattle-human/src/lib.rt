@@ -1,10 +1,11 @@
 #![targets("x86_64-linux")]
 
-// Rattle Human verdict core, written in Rattle (.rt).
-// Parametric 3D human character consistency under contract: a character pack
-// ships only when every body part is watertight and outward-oriented, all 5
-// outfit variants preserve identical 3D geometry (same person every time),
-// all 10 expression labels are rendered, and SVG/HTML sheets are offline-safe.
+// Rattle Human v3 verdict core, written in Rattle (.rt).
+// Photoreal 3D human character pack under contract: ships ONLY when seamless
+// subdivided geometry is 100% watertight & outward-oriented, 65-bone rig +
+// 52 ARKit/FACS blendshapes + XPBD cloth (< 0.25% clipping) hold, all 5
+// outfits lock identical body geometry, G1-G7 visual proof gates (including
+// corneal eye catchlights) pass, and WebGL2/SVG/HTML outputs are offline-safe.
 
 #[total]
 pub fn human_character_is_win(
@@ -13,6 +14,8 @@ pub fn human_character_is_win(
     composite_watertight: bool,
     volume_positive: bool,
     has_required_groups: bool,
+    rig_and_facs_ok: bool,
+    cloth_clipping_ok: bool,
     triangles: u32,
     triangle_budget: u32,
 ) -> bool
@@ -23,6 +26,8 @@ pub fn human_character_is_win(
             composite_watertight ≡ true ∧
             volume_positive ≡ true ∧
             has_required_groups ≡ true ∧
+            rig_and_facs_ok ≡ true ∧
+            cloth_clipping_ok ≡ true ∧
             triangles > 0 ∧ triangles ≤ triangle_budget
     }
     ensures deny_non_watertight {
@@ -31,12 +36,17 @@ pub fn human_character_is_win(
     ensures deny_inward_winding {
         all_parts_outward ≡ false → result ≡ false
     }
+    ensures deny_broken_rig_or_cloth {
+        (rig_and_facs_ok ≡ false ∨ cloth_clipping_ok ≡ false) → result ≡ false
+    }
 {
     all_parts_watertight
         && all_parts_outward
         && composite_watertight
         && volume_positive
         && has_required_groups
+        && rig_and_facs_ok
+        && cloth_clipping_ok
         && triangles > 0
         && triangles <= triangle_budget
 }
@@ -50,6 +60,8 @@ pub fn character_pack_is_win(
     offline_safe: bool,
     svg_valid_xml: bool,
     exports_complete: bool,
+    visual_gates_ok: bool,
+    eye_catchlights_ok: bool,
 ) -> bool
     ensures win {
         result ≡ true →
@@ -59,10 +71,15 @@ pub fn character_pack_is_win(
             expression_count ≥ 10 ∧
             offline_safe ≡ true ∧
             svg_valid_xml ≡ true ∧
-            exports_complete ≡ true
+            exports_complete ≡ true ∧
+            visual_gates_ok ≡ true ∧
+            eye_catchlights_ok ≡ true
     }
     ensures deny_identity_drift {
         deterministic_identity ≡ false → result ≡ false
+    }
+    ensures deny_visual_or_catchlight_failure {
+        (visual_gates_ok ≡ false ∨ eye_catchlights_ok ≡ false) → result ≡ false
     }
     ensures deny_external_cdn {
         offline_safe ≡ false → result ≡ false
@@ -75,4 +92,6 @@ pub fn character_pack_is_win(
         && offline_safe
         && svg_valid_xml
         && exports_complete
+        && visual_gates_ok
+        && eye_catchlights_ok
 }
