@@ -1,0 +1,78 @@
+#![targets("x86_64-linux")]
+
+// Rattle Human verdict core, written in Rattle (.rt).
+// Parametric 3D human character consistency under contract: a character pack
+// ships only when every body part is watertight and outward-oriented, all 5
+// outfit variants preserve identical 3D geometry (same person every time),
+// all 10 expression labels are rendered, and SVG/HTML sheets are offline-safe.
+
+#[total]
+pub fn human_character_is_win(
+    all_parts_watertight: bool,
+    all_parts_outward: bool,
+    composite_watertight: bool,
+    volume_positive: bool,
+    has_required_groups: bool,
+    triangles: u32,
+    triangle_budget: u32,
+) -> bool
+    ensures win {
+        result ≡ true →
+            all_parts_watertight ≡ true ∧
+            all_parts_outward ≡ true ∧
+            composite_watertight ≡ true ∧
+            volume_positive ≡ true ∧
+            has_required_groups ≡ true ∧
+            triangles > 0 ∧ triangles ≤ triangle_budget
+    }
+    ensures deny_non_watertight {
+        (all_parts_watertight ≡ false ∨ composite_watertight ≡ false) → result ≡ false
+    }
+    ensures deny_inward_winding {
+        all_parts_outward ≡ false → result ≡ false
+    }
+{
+    all_parts_watertight
+        && all_parts_outward
+        && composite_watertight
+        && volume_positive
+        && has_required_groups
+        && triangles > 0
+        && triangles <= triangle_budget
+}
+
+#[total]
+pub fn character_pack_is_win(
+    character_win: bool,
+    deterministic_identity: bool,
+    outfit_count: u32,
+    expression_count: u32,
+    offline_safe: bool,
+    svg_valid_xml: bool,
+    exports_complete: bool,
+) -> bool
+    ensures win {
+        result ≡ true →
+            character_win ≡ true ∧
+            deterministic_identity ≡ true ∧
+            outfit_count ≥ 5 ∧
+            expression_count ≥ 10 ∧
+            offline_safe ≡ true ∧
+            svg_valid_xml ≡ true ∧
+            exports_complete ≡ true
+    }
+    ensures deny_identity_drift {
+        deterministic_identity ≡ false → result ≡ false
+    }
+    ensures deny_external_cdn {
+        offline_safe ≡ false → result ≡ false
+    }
+{
+    character_win
+        && deterministic_identity
+        && outfit_count >= 5
+        && expression_count >= 10
+        && offline_safe
+        && svg_valid_xml
+        && exports_complete
+}
